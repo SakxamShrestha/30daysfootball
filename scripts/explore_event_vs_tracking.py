@@ -32,17 +32,14 @@ def describe_metadata(dataset: Dataset) -> dict[str, Any]:
         "orientation": str(metadata.orientation),
         "coordinate_system": type(coordinate_system).__name__,
         "origin": str(getattr(coordinate_system, "origin", "n/a")),
-        "vertical_orientation": str(
-            getattr(coordinate_system, "vertical_orientation", "n/a")
-        ),
+        "vertical_orientation": str(getattr(coordinate_system, "vertical_orientation", "n/a")),
         "pitch_x_range": str(metadata.pitch_dimensions.x_dim),
         "pitch_y_range": str(metadata.pitch_dimensions.y_dim),
         "pitch_length": metadata.pitch_dimensions.pitch_length,
         "pitch_width": metadata.pitch_dimensions.pitch_width,
         "frame_rate": metadata.frame_rate,
         "periods": [
-            f"period {p.id}: {p.start_timestamp} -> {p.end_timestamp}"
-            for p in metadata.periods
+            f"period {p.id}: {p.start_timestamp} -> {p.end_timestamp}" for p in metadata.periods
         ],
         "teams": [f"{t.team_id}={t.name} ({t.ground})" for t in metadata.teams],
         "player_count": sum(len(t.players) for t in metadata.teams),
@@ -51,9 +48,7 @@ def describe_metadata(dataset: Dataset) -> dict[str, Any]:
 
 def describe_event_nesting(dataset: EventDataset) -> dict[str, Any]:
     """Expose the two nested structures that flat dataframes cannot hold."""
-    qualifier_example = next(
-        (e for e in dataset.events if getattr(e, "qualifiers", None)), None
-    )
+    qualifier_example = next((e for e in dataset.events if getattr(e, "qualifiers", None)), None)
     freeze_frame_example = next(
         (e for e in dataset.events if getattr(e, "freeze_frame", None)), None
     )
@@ -64,26 +59,19 @@ def describe_event_nesting(dataset: EventDataset) -> dict[str, Any]:
         event_type_counts[name] = event_type_counts.get(name, 0) + 1
 
     return {
-        "event_type_counts": dict(
-            sorted(event_type_counts.items(), key=lambda kv: -kv[1])
-        ),
+        "event_type_counts": dict(sorted(event_type_counts.items(), key=lambda kv: -kv[1])),
         "qualifier_example": {
             "event_type": qualifier_example.event_type.name if qualifier_example else None,
             "qualifiers": [
-                f"{type(q).__name__}={q.value}"
-                for q in (qualifier_example.qualifiers or [])
+                f"{type(q).__name__}={q.value}" for q in (qualifier_example.qualifiers or [])
             ]
             if qualifier_example
             else [],
         },
         "freeze_frame_example": {
-            "event_type": (
-                freeze_frame_example.event_type.name if freeze_frame_example else None
-            ),
+            "event_type": (freeze_frame_example.event_type.name if freeze_frame_example else None),
             "player_count": (
-                len(freeze_frame_example.freeze_frame.players_data)
-                if freeze_frame_example
-                else 0
+                len(freeze_frame_example.freeze_frame.players_data) if freeze_frame_example else 0
             ),
             "sample_players": (
                 [
@@ -115,8 +103,7 @@ def describe_tracking_shape(dataset: TrackingDataset) -> dict[str, Any]:
             if first_frame.ball_coordinates
             else None
         ),
-        "rows_per_second": dataset.metadata.frame_rate
-        * len(first_frame.players_data),
+        "rows_per_second": dataset.metadata.frame_rate * len(first_frame.players_data),
     }
 
 
@@ -127,9 +114,7 @@ def report(title: str, payload: dict[str, Any]) -> None:
 
 def main() -> None:
     events = statsbomb.load_open_data(match_id=STATSBOMB_MATCH_ID)
-    tracking = metrica.load_open_data(
-        match_id=METRICA_MATCH_ID, limit=TRACKING_FRAME_LIMIT
-    )
+    tracking = metrica.load_open_data(match_id=METRICA_MATCH_ID, limit=TRACKING_FRAME_LIMIT)
 
     report("STATSBOMB EVENT METADATA", describe_metadata(events))
     report("METRICA TRACKING METADATA", describe_metadata(tracking))

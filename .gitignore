@@ -11,3 +11,8 @@ data/processed/*
 !data/**/.gitkeep
 *.parquet
 .DS_Store
+.coverage
+htmlcov/
+
+# Personal planning source; docs/30-day-plan.md carries its content.
+Stats Perform Portfolio & 30-Day Sports Analytics Roadmap.pdf
