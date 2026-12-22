@@ -46,9 +46,21 @@ instead, via `TARGET_TRACKING_ORIENTATION`. Pitch dimensions are identical.
 
 This transform is applied once, inside the normalizer, via a single `kloppy`
 `transform()` call. Downstream code never flips, scales, or mirrors coordinates again.
-Raw provider coordinate systems (StatsBomb 120x80 top-left origin, Opta 0-100,
-Sportec metric metres centre-origin, Metrica 0-1 normalized) must not leak past the
-ingestion layer.
+Raw provider coordinate systems must not leak past the ingestion layer. Verified
+against kloppy 3.19.1:
+
+| provider          | x range       | y range     | origin      | y direction | unit |
+| ----------------- | ------------- | ----------- | ----------- | ----------- | ---- |
+| StatsBomb         | 0–120         | 0–80        | top-left    | downward    | yards |
+| Opta              | 0–100         | 0–100       | bottom-left | upward      | normed |
+| Wyscout           | 0–100         | 0–100       | top-left    | downward    | normed |
+| Metrica           | 0–1           | 0–1         | top-left    | downward    | normed |
+| Sportec (events)  | 0–105         | 0–68        | bottom-left | upward      | metres |
+| SkillCorner       | −52.5–52.5    | −34–34      | centre      | upward      | metres |
+| Tracab            | −5250–5250    | −3400–3400  | centre      | upward      | centimetres |
+
+Note Sportec **event** data is bottom-left metres; only its tracking feed is
+centre-origin.
 
 ### 2. Canonical Polars schema
 
@@ -86,6 +98,19 @@ Every ingestion module ships with `pytest` coverage asserting, on non-null rows:
   first half for the same team.
 
 Coverage floor is 80%.
+
+**Two verified provider exceptions**, both discovered on Day 2 against kloppy's bundled
+samples. Neither may be fixed by coercing the data:
+
+1. **Out-of-play events leave the plane.** Opta records `BALL_OUT` at the ball's real
+   position, which is past the touchline (`y = 101.8` and `y = -1.8` in the sample). The
+   range assertion exempts `OUT_OF_PLAY_EVENT_TYPES` and bounds them by
+   `OUT_OF_PLAY_TOLERANCE` instead, so a genuinely broken transform still fails.
+2. **Some events carry no team.** Sportec emits 4 of 29 sample events with `team = None`,
+   one of them with coordinates. `ACTION_EXECUTING_TEAM` cannot derive an attacking
+   direction for those, so `transform()` raises. `normalize_events()` refuses such a
+   dataset by default and names the offending count and event types; dropping them
+   requires the explicit `drop_teamless_events=True` opt-in.
 
 ## Conventions
 
